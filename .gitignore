@@ -1,0 +1,50 @@
+.DS_Store
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+
+# Build outputs
+DerivedData/
+build/
+*.app/
+*.xcarchive/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Release installers are uploaded to GitHub Releases, not committed.
+/dist/
+*.dmg
+*.dmg.sha256
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.cer
+*.cert
+*.crt
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# AppCode / JetBrains
+.idea/
+
+# Local agent workspaces
+/.agents/
+.opencode/
+
+# Local developer documentation
+developer-docs/
