@@ -3,7 +3,6 @@
 //  dictation helper
 //
 
-import Combine
 import Foundation
 
 struct DictationEntry: Codable, Equatable, Identifiable, Sendable {
@@ -15,59 +14,6 @@ struct DictationEntry: Codable, Equatable, Identifiable, Sendable {
         self.id = id
         self.text = text
         self.createdAt = createdAt
-    }
-}
-
-@MainActor
-final class DictationHistory: ObservableObject {
-    @Published private(set) var entries: [DictationEntry] = []
-
-    private let defaults: UserDefaults
-    private let storageKey: String
-    private let limit = 10
-
-    init(
-        defaults: UserDefaults = .standard,
-        storageKey: String = "dictationHistory"
-    ) {
-        self.defaults = defaults
-        self.storageKey = storageKey
-        load()
-    }
-
-    func add(_ text: String) {
-        let clean = HistorySearch.plain(text)
-        guard !clean.isEmpty else {
-            return
-        }
-
-        entries.insert(DictationEntry(text: clean), at: 0)
-        if entries.count > limit {
-            entries.removeLast(entries.count - limit)
-        }
-        save()
-    }
-
-    func remove(_ entry: DictationEntry) {
-        entries.removeAll { $0.id == entry.id }
-        save()
-    }
-
-    private func load() {
-        guard let data = defaults.data(forKey: storageKey),
-              let saved = try? JSONDecoder().decode([DictationEntry].self, from: data) else {
-            entries = []
-            return
-        }
-
-        entries = Array(saved.prefix(limit))
-    }
-
-    private func save() {
-        guard let data = try? JSONEncoder().encode(entries) else {
-            return
-        }
-        defaults.set(data, forKey: storageKey)
     }
 }
 

@@ -8,10 +8,32 @@
 
 /* Begin PBXBuildFile section */
 		A169CE012FDA000000000001 /* GigaAMNative in Frameworks */ = {isa = PBXBuildFile; productRef = A169CE012FDA000000000002 /* GigaAMNative */; };
+		A169CE012FDA000000000004 /* MLXAudioSTT in Frameworks */ = {isa = PBXBuildFile; productRef = A169CE012FDA000000000005 /* MLXAudioSTT */; };
+		A169CE012FDA000000000007 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = A169CE012FDA00000000000A /* MLX */; };
+		A169CE012FDA000000000008 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = A169CE012FDA00000000000B /* HuggingFace */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7A1B2C3D4E5F60718293A40B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 098A7F082FDACDF300610D8C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 098A7F0F2FDACDF300610D8C;
+			remoteInfo = "dictation helper";
+		};
+		7A1B2C3D4E5F60718293B40B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 098A7F082FDACDF300610D8C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 098A7F0F2FDACDF300610D8C;
+			remoteInfo = "dictation helper";
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		098A7F102FDACDF300610D8C /* Dictation Helper.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dictation Helper.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A1B2C3D4E5F60718293A405 /* dictation helperTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "dictation helperTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A1B2C3D4E5F60718293B405 /* dictation helperUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "dictation helperUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -33,6 +55,16 @@
 			path = "dictation helper";
 			sourceTree = "<group>";
 		};
+		7A1B2C3D4E5F60718293A406 /* dictation helperTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "dictation helperTests";
+			sourceTree = "<group>";
+		};
+		7A1B2C3D4E5F60718293B406 /* dictation helperUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "dictation helperUITests";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -41,6 +73,23 @@
 			buildActionMask = 2147483647;
 			files = (
 				A169CE012FDA000000000001 /* GigaAMNative in Frameworks */,
+				A169CE012FDA000000000004 /* MLXAudioSTT in Frameworks */,
+				A169CE012FDA000000000007 /* MLX in Frameworks */,
+				A169CE012FDA000000000008 /* HuggingFace in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1B2C3D4E5F60718293A403 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1B2C3D4E5F60718293B403 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -51,6 +100,8 @@
 			isa = PBXGroup;
 			children = (
 				098A7F122FDACDF300610D8C /* dictation helper */,
+				7A1B2C3D4E5F60718293A406 /* dictation helperTests */,
+				7A1B2C3D4E5F60718293B406 /* dictation helperUITests */,
 				098A7F112FDACDF300610D8C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +110,8 @@
 			isa = PBXGroup;
 			children = (
 				098A7F102FDACDF300610D8C /* Dictation Helper.app */,
+				7A1B2C3D4E5F60718293A405 /* dictation helperTests.xctest */,
+				7A1B2C3D4E5F60718293B405 /* dictation helperUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,10 +137,59 @@
 			name = "dictation helper";
 			packageProductDependencies = (
 				A169CE012FDA000000000002 /* GigaAMNative */,
+				A169CE012FDA000000000005 /* MLXAudioSTT */,
+				A169CE012FDA00000000000A /* MLX */,
+				A169CE012FDA00000000000B /* HuggingFace */,
 			);
 			productName = "Dictation Helper";
 			productReference = 098A7F102FDACDF300610D8C /* Dictation Helper.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7A1B2C3D4E5F60718293A401 /* dictation helperTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A1B2C3D4E5F60718293A407 /* Build configuration list for PBXNativeTarget "dictation helperTests" */;
+			buildPhases = (
+				7A1B2C3D4E5F60718293A402 /* Sources */,
+				7A1B2C3D4E5F60718293A403 /* Frameworks */,
+				7A1B2C3D4E5F60718293A404 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A1B2C3D4E5F60718293A40A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A1B2C3D4E5F60718293A406 /* dictation helperTests */,
+			);
+			name = "dictation helperTests";
+			packageProductDependencies = (
+			);
+			productName = "dictation helperTests";
+			productReference = 7A1B2C3D4E5F60718293A405 /* dictation helperTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7A1B2C3D4E5F60718293B401 /* dictation helperUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A1B2C3D4E5F60718293B407 /* Build configuration list for PBXNativeTarget "dictation helperUITests" */;
+			buildPhases = (
+				7A1B2C3D4E5F60718293B402 /* Sources */,
+				7A1B2C3D4E5F60718293B403 /* Frameworks */,
+				7A1B2C3D4E5F60718293B404 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A1B2C3D4E5F60718293B40A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A1B2C3D4E5F60718293B406 /* dictation helperUITests */,
+			);
+			name = "dictation helperUITests";
+			packageProductDependencies = (
+			);
+			productName = "dictation helperUITests";
+			productReference = 7A1B2C3D4E5F60718293B405 /* dictation helperUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -102,6 +204,13 @@
 					098A7F0F2FDACDF300610D8C = {
 						CreatedOnToolsVersion = 26.3;
 					};
+					7A1B2C3D4E5F60718293A401 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					7A1B2C3D4E5F60718293B401 = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 098A7F0F2FDACDF300610D8C;
+					};
 				};
 			};
 			buildConfigurationList = 098A7F0B2FDACDF300610D8C /* Build configuration list for PBXProject "dictation helper" */;
@@ -115,6 +224,9 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A169CE012FDA000000000003 /* XCLocalSwiftPackageReference "Packages/GigaAMNative" */,
+				A169CE012FDA000000000006 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */,
+				A169CE012FDA00000000000C /* XCRemoteSwiftPackageReference "mlx-swift" */,
+				A169CE012FDA00000000000D /* XCRemoteSwiftPackageReference "swift-huggingface" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 098A7F112FDACDF300610D8C /* Products */;
@@ -122,12 +234,28 @@
 			projectRoot = "";
 			targets = (
 				098A7F0F2FDACDF300610D8C /* dictation helper */,
+				7A1B2C3D4E5F60718293A401 /* dictation helperTests */,
+				7A1B2C3D4E5F60718293B401 /* dictation helperUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		098A7F0E2FDACDF300610D8C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1B2C3D4E5F60718293A404 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1B2C3D4E5F60718293B404 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -144,7 +272,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1B2C3D4E5F60718293A402 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1B2C3D4E5F60718293B402 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A1B2C3D4E5F60718293A40A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 098A7F0F2FDACDF300610D8C /* dictation helper */;
+			targetProxy = 7A1B2C3D4E5F60718293A40B /* PBXContainerItemProxy */;
+		};
+		7A1B2C3D4E5F60718293B40A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 098A7F0F2FDACDF300610D8C /* dictation helper */;
+			targetProxy = 7A1B2C3D4E5F60718293B40B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		098A7F192FDACDF500610D8C /* Debug */ = {
@@ -272,10 +427,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "dictation helper/dictation_helper.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = "$(MARKETING_VERSION)";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -285,7 +440,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.dictation-helper";
 				PRODUCT_NAME = "Dictation Helper";
 				REGISTER_APP_GROUPS = YES;
@@ -305,11 +460,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "dictation helper/dictation_helper.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = "$(MARKETING_VERSION)";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -320,7 +475,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.dictation-helper";
 				PRODUCT_NAME = "Dictation Helper";
 				REGISTER_APP_GROUPS = YES;
@@ -330,6 +485,76 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7A1B2C3D4E5F60718293A408 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(MARKETING_VERSION)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.dictation-helperTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dictation Helper.app/Contents/MacOS/Dictation Helper";
+			};
+			name = Debug;
+		};
+		7A1B2C3D4E5F60718293A409 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(MARKETING_VERSION)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.dictation-helperTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dictation Helper.app/Contents/MacOS/Dictation Helper";
+			};
+			name = Release;
+		};
+		7A1B2C3D4E5F60718293B408 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(MARKETING_VERSION)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.dictation-helperUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "dictation helper";
+			};
+			name = Debug;
+		};
+		7A1B2C3D4E5F60718293B409 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(MARKETING_VERSION)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.dictation-helperUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = "dictation helper";
 			};
 			name = Release;
 		};
@@ -354,6 +579,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		7A1B2C3D4E5F60718293A407 /* Build configuration list for PBXNativeTarget "dictation helperTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A1B2C3D4E5F60718293A408 /* Debug */,
+				7A1B2C3D4E5F60718293A409 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A1B2C3D4E5F60718293B407 /* Build configuration list for PBXNativeTarget "dictation helperUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A1B2C3D4E5F60718293B408 /* Debug */,
+				7A1B2C3D4E5F60718293B409 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -363,10 +606,52 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A169CE012FDA000000000006 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Neywa-Labs/mlx-audio-swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.1.0;
+			};
+		};
+		A169CE012FDA00000000000C /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 0.30.6;
+			};
+		};
+		A169CE012FDA00000000000D /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-huggingface.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A169CE012FDA000000000002 /* GigaAMNative */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = GigaAMNative;
+		};
+		A169CE012FDA000000000005 /* MLXAudioSTT */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A169CE012FDA000000000006 /* XCRemoteSwiftPackageReference "mlx-audio-swift" */;
+			productName = MLXAudioSTT;
+		};
+		A169CE012FDA00000000000A /* MLX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A169CE012FDA00000000000C /* XCRemoteSwiftPackageReference "mlx-swift" */;
+			productName = MLX;
+		};
+		A169CE012FDA00000000000B /* HuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A169CE012FDA00000000000D /* XCRemoteSwiftPackageReference "swift-huggingface" */;
+			productName = HuggingFace;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

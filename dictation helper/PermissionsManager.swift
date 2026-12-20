@@ -26,7 +26,8 @@ enum PermissionError: LocalizedError {
     }
 }
 
-final class PermissionsManager {
+@MainActor
+final class PermissionsManager: PermissionsProviding {
     var isAccessibilityTrusted: Bool {
         AXIsProcessTrusted()
     }

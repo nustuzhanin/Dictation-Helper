@@ -177,69 +177,97 @@ private extension UInt32 {
     }
 }
 
-final class HotkeyManager {
+final class HotkeyManager: HotkeyRegistering {
     private static let hotkeySignature = OSType(0x4448544B) // DHTK
-    private static let hotkeyID = UInt32(1)
+    private static let firstHotkeyID: UInt32 = 1
+    private static let secondHotkeyID: UInt32 = 2
 
-    private let activeChanged: (Bool) -> Void
+    var onActiveChanged: ((Bool) -> Void)?
     private(set) var isRegistered = false
     private(set) var registrationError: OSStatus?
     private var registeredHotKey: EventHotKeyRef?
     private var eventHandler: EventHandlerRef?
     private var hotkey: Hotkey
+    private var activeHotkeyID: UInt32 = 0
     private var isShortcutActive = false
 
-    init(hotkey: Hotkey, activeChanged: @escaping (Bool) -> Void) {
+    init(hotkey: Hotkey, activeChanged: ((Bool) -> Void)? = nil) {
         self.hotkey = hotkey
-        self.activeChanged = activeChanged
+        self.onActiveChanged = activeChanged
+    }
+
+    @discardableResult
+    func replaceHotkey(with hotkey: Hotkey) -> Bool {
+        if isRegistered, self.hotkey == hotkey {
+            registrationError = nil
+            return true
+        }
+
+        let candidateID = activeHotkeyID == Self.firstHotkeyID
+            ? Self.secondHotkeyID
+            : Self.firstHotkeyID
+        let candidate = install(hotkey: hotkey, id: candidateID)
+        guard candidate.status == noErr, let candidateRef = candidate.ref else {
+            registrationError = candidate.status
+            return false
+        }
+
+        // The new combination is registered. Switch handlers atomically on the
+        // main actor and only then tear the previous registration down.
+        setShortcutActive(false)
+        removeRegistration()
+        self.hotkey = hotkey
+        registeredHotKey = candidateRef
+        eventHandler = candidate.handler
+        activeHotkeyID = candidateID
+        isRegistered = true
+        registrationError = nil
+        return true
     }
 
     func reconfigure(hotkey: Hotkey) {
-        let wasRegistered = isRegistered
-        if wasRegistered {
-            unregister()
-        }
-
-        self.hotkey = hotkey
-        isShortcutActive = false
-
-        if wasRegistered {
-            register()
-        }
-    }
-
-    deinit {
-        unregister()
+        _ = replaceHotkey(with: hotkey)
     }
 
     func register() {
         unregister()
+        let candidate = install(hotkey: hotkey, id: Self.firstHotkeyID)
+        guard candidate.status == noErr, let candidateRef = candidate.ref else {
+            registrationError = candidate.status
+            isRegistered = false
+            return
+        }
+        registeredHotKey = candidateRef
+        eventHandler = candidate.handler
+        activeHotkeyID = Self.firstHotkeyID
+        isRegistered = true
+        registrationError = nil
+    }
 
-        let hotKeyID = EventHotKeyID(
-            signature: Self.hotkeySignature,
-            id: Self.hotkeyID
-        )
+    private func install(
+        hotkey: Hotkey,
+        id: UInt32
+    ) -> (status: OSStatus, ref: EventHotKeyRef?, handler: EventHandlerRef?) {
+        let hotKeyID = EventHotKeyID(signature: Self.hotkeySignature, id: id)
         let selfPointer = Unmanaged.passUnretained(self).toOpaque()
+        var hotKeyRef: EventHotKeyRef?
         let registerStatus = RegisterEventHotKey(
             UInt32(hotkey.keyCode),
             hotkey.carbonModifierFlags,
             hotKeyID,
             GetApplicationEventTarget(),
             0,
-            &registeredHotKey
+            &hotKeyRef
         )
-
-        guard registerStatus == noErr else {
-            registrationError = registerStatus
-            print("[HotkeyManager] RegisterEventHotKey failed with status: \(registerStatus)")
-            return
+        guard registerStatus == noErr, let hotKeyRef else {
+            return (registerStatus, nil, nil)
         }
 
         let eventTypes = [
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
         ]
-
+        var handler: EventHandlerRef?
         let handlerStatus = eventTypes.withUnsafeBufferPointer { eventTypesPointer in
             InstallEventHandler(
                 GetApplicationEventTarget(),
@@ -247,39 +275,34 @@ final class HotkeyManager {
                 eventTypesPointer.count,
                 eventTypesPointer.baseAddress,
                 selfPointer,
-                &eventHandler
+                &handler
             )
         }
-
-        guard handlerStatus == noErr else {
-            registrationError = handlerStatus
-            if let registeredHotKey {
-                UnregisterEventHotKey(registeredHotKey)
-            }
-            registeredHotKey = nil
-            print("[HotkeyManager] InstallEventHandler failed with status: \(handlerStatus)")
-            return
+        guard handlerStatus == noErr, let handler else {
+            UnregisterEventHotKey(hotKeyRef)
+            return (handlerStatus, nil, nil)
         }
-
-        isRegistered = true
-        registrationError = nil
-        print("[HotkeyManager] Registered hotkey: \(hotkey.displayName)")
+        return (noErr, hotKeyRef, handler)
     }
 
     func unregister() {
+        // Notify release before clearing state so a held shortcut can stop its
+        // recording when registration is removed.
+        setShortcutActive(false)
+        removeRegistration()
+        isRegistered = false
+        activeHotkeyID = 0
+    }
+
+    private func removeRegistration() {
         if let registeredHotKey {
             UnregisterEventHotKey(registeredHotKey)
         }
-
         if let eventHandler {
             RemoveEventHandler(eventHandler)
         }
-
         registeredHotKey = nil
         eventHandler = nil
-        isRegistered = false
-        isShortcutActive = false
-        setShortcutActive(false)
     }
 
     fileprivate func handle(event: EventRef) -> OSStatus {
@@ -296,7 +319,7 @@ final class HotkeyManager {
 
         guard parameterStatus == noErr,
               eventHotKeyID.signature == Self.hotkeySignature,
-              eventHotKeyID.id == Self.hotkeyID else {
+              eventHotKeyID.id == activeHotkeyID else {
             return OSStatus(eventNotHandledErr)
         }
 
@@ -316,9 +339,8 @@ final class HotkeyManager {
         guard isShortcutActive != isActive else {
             return
         }
-
         isShortcutActive = isActive
-        activeChanged(isActive)
+        onActiveChanged?(isActive)
     }
 }
 

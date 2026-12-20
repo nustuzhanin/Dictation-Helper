@@ -6,7 +6,9 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [.library(name: "GigaAMNative", targets: ["GigaAMNative"])],
     dependencies: [
-        .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.31.4")
+        // mlx-audio-swift v0.1.0 pins mlx-swift-lm 2.30.x, which requires MLX
+        // 0.30.x. GigaAM passes its full inference suite on 0.30.6.
+        .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.30.6")
     ],
     targets: [
         .target(name: "GigaAMNative", dependencies: [

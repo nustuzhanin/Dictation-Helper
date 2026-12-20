@@ -19,6 +19,7 @@ enum RecordingError: LocalizedError {
     case noSpeechDetected
     case audioInputUnavailable
     case audioConversionFailed
+    case audioQueueOverflow
     case inputDeviceSelectionFailed(String)
     case noActiveRecording
 
@@ -40,6 +41,8 @@ enum RecordingError: LocalizedError {
             return "No audio input is available."
         case .audioConversionFailed:
             return "Could not convert microphone audio to 16 kHz mono for MLX."
+        case .audioQueueOverflow:
+            return "Audio processing fell behind and stopped capturing to avoid an unbounded queue."
         case .inputDeviceSelectionFailed(let name):
             return "Could not use selected microphone: \(name)."
         case .noActiveRecording:
@@ -49,7 +52,7 @@ enum RecordingError: LocalizedError {
 }
 
 @MainActor
-final class RecordingController {
+final class RecordingController: RecordingSession {
     private struct Segment {
         let id: Int
         let request: SFSpeechAudioBufferRecognitionRequest
@@ -65,16 +68,41 @@ final class RecordingController {
     /// then replays them into the next request, so rotating segments never
     /// drops the words spoken in between.
     nonisolated final class AudioSink: @unchecked Sendable {
-        private let lock = NSLock()
-        private var receiver: ((AVAudioPCMBuffer) -> Void)?
-        private var pending: [AVAudioPCMBuffer] = []
-        private var isBuffering = false
+        /// `ownsBuffer` is true only for buffers the sink copied itself and is
+        /// handing off; the receiver may keep them without copying again.
+        typealias Receiver = (AVAudioPCMBuffer, Bool) -> Void
 
-        func attach(_ receive: @escaping (AVAudioPCMBuffer) -> Void) {
+        /// Hard cap on audio kept while a finished segment is being finalized.
+        /// Rotation normally takes a few seconds; exceeding the budget is an
+        /// explicit overflow instead of silently dropping the oldest speech.
+        private static let maxBufferedSeconds = 15.0
+        private static let maxBufferedBytes = 16 * 1024 * 1024
+
+        private let lock = NSLock()
+        private var receiver: Receiver?
+        private var overflowHandler: (() -> Void)?
+        private var pending: [AVAudioPCMBuffer] = []
+        private var pendingFrames = 0
+        private var pendingBytes = 0
+        private var pendingSeconds = 0.0
+        private var isBuffering = false
+        private var didOverflow = false
+
+        func setOverflowHandler(_ handler: (() -> Void)?) {
+            lock.lock()
+            overflowHandler = handler
+            lock.unlock()
+        }
+
+        func attach(_ receive: @escaping Receiver) {
             lock.lock()
             receiver = receive
             isBuffering = false
+            didOverflow = false
             pending.removeAll()
+            pendingFrames = 0
+            pendingBytes = 0
+            pendingSeconds = 0
             lock.unlock()
         }
 
@@ -82,38 +110,122 @@ final class RecordingController {
             lock.lock()
             receiver = nil
             isBuffering = true
+            didOverflow = false
             lock.unlock()
         }
 
         func append(_ buffer: AVAudioPCMBuffer) {
+            var overflowCallback: (() -> Void)?
             lock.lock()
             if isBuffering {
+                guard !didOverflow else {
+                    lock.unlock()
+                    return
+                }
+                let sampleRate = buffer.format.sampleRate
+                let seconds = sampleRate > 0 ? Double(buffer.frameLength) / sampleRate : 0
+                let bytes = Self.byteSize(of: buffer)
+                if pendingSeconds + seconds > Self.maxBufferedSeconds + 1e-9
+                    || pendingBytes + bytes > Self.maxBufferedBytes {
+                    didOverflow = true
+                    pending.removeAll()
+                    pendingFrames = 0
+                    pendingBytes = 0
+                    pendingSeconds = 0
+                    overflowCallback = overflowHandler
+                    lock.unlock()
+                    overflowCallback?()
+                    return
+                }
                 if let copy = Self.copy(buffer) {
                     pending.append(copy)
+                    pendingFrames += Int(copy.frameLength)
+                    pendingBytes += bytes
+                    pendingSeconds += seconds
                 }
-            } else {
-                receiver?(buffer)
+                lock.unlock()
+                return
             }
+
+            // Deliver under the lock so a concurrent switchTo cannot reorder
+            // audio across the segment seam. The live buffer belongs to the tap,
+            // so the receiver must copy it (ownsBuffer == false).
+            receiver?(buffer, false)
             lock.unlock()
         }
 
-        func switchTo(_ receive: @escaping (AVAudioPCMBuffer) -> Void) {
+        @discardableResult
+        func switchTo(_ receive: @escaping Receiver) -> Bool {
+            var drained: [AVAudioPCMBuffer] = []
             lock.lock()
-            isBuffering = false
-            receiver = receive
-            for buffer in pending {
-                receive(buffer)
+            if didOverflow {
+                receiver = nil
+                isBuffering = false
+                pending.removeAll()
+                pendingFrames = 0
+                pendingBytes = 0
+                pendingSeconds = 0
+                didOverflow = false
+                lock.unlock()
+                return false
             }
-            pending.removeAll()
-            lock.unlock()
+            receiver = receive
+            // Keep buffering while replaying: new tap buffers join `pending`
+            // and are drained in order. Replay runs outside the lock so the
+            // realtime audio thread never waits for a whole backlog.
+            while true {
+                drained = pending
+                pending = []
+                pendingFrames = 0
+                pendingBytes = 0
+                pendingSeconds = 0
+                lock.unlock()
+
+                for buffer in drained {
+                    receive(buffer, true)
+                }
+
+                lock.lock()
+                if didOverflow {
+                    receiver = nil
+                    isBuffering = false
+                    pending.removeAll()
+                    pendingFrames = 0
+                    pendingBytes = 0
+                    pendingSeconds = 0
+                    didOverflow = false
+                    lock.unlock()
+                    return false
+                }
+                if pending.isEmpty {
+                    isBuffering = false
+                    lock.unlock()
+                    return true
+                }
+            }
         }
 
         func detach() {
             lock.lock()
             receiver = nil
             isBuffering = false
+            didOverflow = false
             pending.removeAll()
+            pendingFrames = 0
+            pendingBytes = 0
+            pendingSeconds = 0
             lock.unlock()
+        }
+
+        static func byteSize(of buffer: AVAudioPCMBuffer) -> Int {
+            let buffers = UnsafeMutableAudioBufferListPointer(
+                UnsafeMutablePointer(mutating: buffer.audioBufferList)
+            )
+            let listed = buffers.reduce(0) { $0 + Int($1.mDataByteSize) }
+            if listed > 0 { return listed }
+            let channels = max(Int(buffer.format.channelCount), 1)
+            let bytesPerSample = max(Int(buffer.format.streamDescription.pointee.mBytesPerFrame) / channels, 4)
+            return Int(buffer.frameLength) * channels * bytesPerSample
         }
 
         static func copy(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
@@ -204,8 +316,10 @@ final class RecordingController {
     private let audioEngine = AVAudioEngine()
     private let sink = AudioSink()
     private let activity = SpeechActivityDetector()
+    private let levelMeter: any AudioLevelMetering
     private var recognizer: SFSpeechRecognizer?
     private var mlxSource: (model: any MLXSpeechModel, format: AVAudioFormat)?
+    private var mlxStreaming = false
     private var mlxSegment: (id: Int, session: MLXRecordingSession)?
     private var segments: [Int: Segment] = [:]
     private var activeSegmentID: Int?
@@ -215,6 +329,10 @@ final class RecordingController {
     private var localeIdentifier = ""
     private var partialHandler: ((String) -> Void)?
     private var failureHandler: ((Error) -> Void)?
+
+    init(levelMeter: any AudioLevelMetering = AudioLevelMeter()) {
+        self.levelMeter = levelMeter
+    }
 
     func prewarm(localeIdentifier: String, audioInputDevice: AudioInputDevice?) {
         guard !audioEngine.isRunning, segments.isEmpty else {
@@ -245,14 +363,25 @@ final class RecordingController {
         localeIdentifier: String,
         audioInputDevice: AudioInputDevice?,
         mlxModel: (any MLXSpeechModel)?,
+        mlxStreaming: Bool = false,
         onPartialTranscript: @escaping (String) -> Void,
         onRecognitionFailure: @escaping (Error) -> Void
     ) throws {
         cancel()
 
         self.localeIdentifier = localeIdentifier
+        self.mlxStreaming = mlxStreaming && mlxModel != nil
         partialHandler = onPartialTranscript
         failureHandler = onRecognitionFailure
+
+        let generation = sessionGeneration
+        sink.setOverflowHandler { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.sessionGeneration == generation,
+                      let failureHandler = self.failureHandler else { return }
+                failureHandler(RecordingError.audioQueueOverflow)
+            }
+        }
 
         do {
             if mlxModel == nil {
@@ -274,13 +403,17 @@ final class RecordingController {
             if let mlxModel {
                 mlxSource = (mlxModel, format)
                 let session = try beginMLXSegment()
-                sink.attach(session.append)
+                sink.attach { buffer, ownsBuffer in
+                    session.append(buffer, ownsBuffer: ownsBuffer)
+                }
             } else {
                 let segmentID = try beginSegment()
                 guard let request = segments[segmentID]?.request else {
                     throw RecordingError.noActiveRecording
                 }
-                sink.attach(request.append)
+                sink.attach { buffer, _ in
+                    request.append(buffer)
+                }
             }
 
             try startAudioInput(format: format)
@@ -293,7 +426,11 @@ final class RecordingController {
     private func startAudioInput(format: AVAudioFormat) throws {
         activity.reset()
 
-        audioEngine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [sink, activity] buffer, _ in
+        audioEngine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) {
+            [sink, activity, levelMeter] buffer, _ in
+            // One tap feeds both engines and the UI level meter. The meter
+            // only publishes RMS + a timestamp through its lock-free channel.
+            levelMeter.ingest(buffer)
             sink.append(buffer)
             activity.ingest(buffer)
         }
@@ -316,11 +453,20 @@ final class RecordingController {
     func rotate() async throws -> String {
         if let finished = mlxSegment?.session {
             let generation = sessionGeneration
+            if mlxStreaming {
+                // Streaming models keep their encoder and RNN-T state across the
+                // seam; only the accumulated text is flushed.
+                let text = try await finished.flush()
+                guard sessionGeneration == generation else { throw CancellationError() }
+                return text
+            }
             sink.beginBuffering()
             let text = try await finished.finish()
             guard sessionGeneration == generation else { throw CancellationError() }
             let next = try beginMLXSegment()
-            sink.switchTo(next.append)
+            guard sink.switchTo({ buffer, ownsBuffer in
+                next.append(buffer, ownsBuffer: ownsBuffer)
+            }) else { throw RecordingError.audioQueueOverflow }
             return text
         }
 
@@ -346,7 +492,9 @@ final class RecordingController {
         guard let nextRequest = segments[nextID]?.request else {
             throw RecordingError.noActiveRecording
         }
-        sink.switchTo(nextRequest.append)
+        guard sink.switchTo({ buffer, _ in
+            nextRequest.append(buffer)
+        }) else { throw RecordingError.audioQueueOverflow }
 
         return try result.get()
     }
@@ -401,6 +549,7 @@ final class RecordingController {
         mlxSegment?.session.cancel()
         mlxSegment = nil
         mlxSource = nil
+        mlxStreaming = false
         audioEngine.reset()
     }
 
@@ -563,6 +712,7 @@ final class RecordingController {
     private func cleanup() {
         mlxSegment = nil
         mlxSource = nil
+        mlxStreaming = false
         segments.removeAll()
         activeSegmentID = nil
         recognizer = nil
@@ -573,16 +723,7 @@ final class RecordingController {
     }
 
     private func recognitionError(_ error: NSError, localeIdentifier: String) -> Error {
-        switch (error.domain, error.code) {
-        case ("kLSRErrorDomain", 102):
-            return RecordingError.speechAssetsMissing(localeIdentifier)
-        case ("kLSRErrorDomain", 201):
-            return RecordingError.dictationDisabled
-        case ("kAFAssistantErrorDomain", 1700):
-            return PermissionError.speechDenied
-        default:
-            return RecordingError.recognitionFailed(localeIdentifier, error)
-        }
+        RecognitionErrorMapper.map(error, localeIdentifier: localeIdentifier)
     }
 
     private func applyInputDevice(_ device: AudioInputDevice?) throws {

@@ -1,5 +1,6 @@
 import Foundation
 import GigaAMNative
+import os
 
 /// The model is initialized off the main actor and then exclusively accessed on
 /// MLXRecordingSession's serial audio queue. No process, pipes, or PCM encoding.
@@ -11,26 +12,46 @@ nonisolated final class NativeMLXSpeechModel: MLXSpeechModel, @unchecked Sendabl
     init(model: GigaAMModel) { self.model = model }
 
     static func load(
-        configuration: MLXModelConfiguration,
+        language: String?,
+        metalAvailability: any MetalAvailabilityProviding = SystemMetalAvailability(),
+        allowExternal: Bool,
         onProgress: @escaping @Sendable (MLXModelProgress) -> Void
     ) async throws -> NativeMLXSpeechModel {
-        guard configuration.repositoryID == GigaAMModelStore.repositoryID else {
-            throw CocoaError(.fileReadUnsupportedScheme)
+        guard metalAvailability.isAvailable else {
+            throw MLXModelStoreError.metalUnavailable
         }
-        let directory = try await GigaAMModelStore.prepare { progress in
+        let directory = try await GigaAMModelStore.prepare(onProgress: { progress in
             onProgress(MLXModelProgress(phase: .downloading,
                                         downloadedBytes: progress.downloadedBytes,
                                         totalBytes: progress.totalBytes))
-        }
+        }, allowExternal: allowExternal)
         try Task.checkCancellation()
         onProgress(MLXModelProgress(phase: .initializing, downloadedBytes: nil, totalBytes: nil))
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(with: Result {
-                    NativeMLXSpeechModel(model: try GigaAMModel(directory: directory))
-                })
+
+        // `GigaAMModel(directory:)` loads weights and evaluates them synchronously.
+        // Run it on a background thread, but only under the shared MLX gate so it
+        // can never overlap inference or another model load.
+        let cancelled = OSAllocatedUnfairLock(initialState: false)
+        let model: NativeMLXSpeechModel = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<NativeMLXSpeechModel, Error>) in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    MLXExecutionGate.shared.acquireBlocking()
+                    defer { MLXExecutionGate.shared.release() }
+
+                    if cancelled.withLock({ $0 }) {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    continuation.resume(with: Result {
+                        NativeMLXSpeechModel(model: try GigaAMModel(directory: directory))
+                    })
+                }
             }
+        } onCancel: {
+            cancelled.withLock { $0 = true }
         }
+        try Task.checkCancellation()
+        return model
     }
 
     func makeStream() throws -> any MLXSpeechStream { Stream(stream: model.makeStream()) }
@@ -41,5 +62,6 @@ nonisolated final class NativeMLXSpeechModel: MLXSpeechModel, @unchecked Sendabl
         func append(_ samples: [Float]) throws -> String { try stream.append(samples) }
         func finish() throws -> String { try stream.finish() }
         func cancel() { stream.cancel() }
+        func resetText() { stream.resetText() }
     }
 }

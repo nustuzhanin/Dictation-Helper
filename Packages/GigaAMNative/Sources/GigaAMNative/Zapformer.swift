@@ -20,22 +20,34 @@ extension GigaAMModel {
         }
         guard let pending = state.pending else { return nil }
         let total = pending.dim(2)
-        let count = final ? total : total / 32 * 32
-        guard count > 0 else { return nil }
-        var x = pending[0..., 0..., ..<count].asType(.float16)
-        state.pending = pending[0..., 0..., count...]
-        let padding = (32 - count % 32) % 32
-        if padding > 0 {
-            x = concatenated([x, MLXArray.zeros([1, 64, padding], dtype: .float16)], axis: 2)
+        let usable = final ? total : total / 32 * 32
+        guard usable > 0 else { return nil }
+        state.pending = pending[0..., 0..., usable...]
+
+        // Process 32-frame chunks. A single large batch would break the streaming
+        // attention/convolution cache windows, grow the attention matrix
+        // quadratically and overflow the 10,000-entry RoPE table on long audio.
+        var outputs: [MLXArray] = []
+        var offset = 0
+        while offset < usable {
+            let count = min(32, usable - offset)
+            var x = pending[0..., 0..., offset..<(offset + count)].asType(.float16)
+            let padding = (32 - count % 32) % 32
+            if padding > 0 {
+                x = concatenated([x, MLXArray.zeros([1, 64, padding], dtype: .float16)], axis: 2)
+            }
+            var length = count
+            x = frontend(x.transposed(0, 2, 1), length: &length, state: state)
+            x = forwardChunk(x, length: length, state: state)
+            state.position += length
+            let output = x[0..., ..<length, 0...]
+            eval(output)
+            outputs.append(output)
+            offset += count
         }
-        var length = count
-        x = frontend(x.transposed(0, 2, 1), length: &length, state: state)
-        x = forwardChunk(x, length: length, state: state)
-        state.position += length
-        let output = x[0..., ..<length, 0...]
-        eval(output)
+
         state.materialize()
-        return output
+        return outputs.count == 1 ? outputs[0] : concatenated(outputs, axis: 1)
     }
 
     func frontend(_ input: MLXArray, length: inout Int, state: EncoderState) -> MLXArray {

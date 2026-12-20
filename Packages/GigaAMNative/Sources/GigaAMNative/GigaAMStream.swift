@@ -45,6 +45,13 @@ public final class GigaAMStream {
         predictionCell = nil
     }
 
+    /// Clears the text buffer while keeping the encoder and RNN-T state. Used
+    /// when a segment is flushed without stopping the continuous stream.
+    public func resetText() {
+        published = ""
+        tokens = []
+    }
+
     private func process(final: Bool) throws -> String {
         let frames = wave.count < 320 ? 0 : (wave.count - 320) / 160 + 1
         var features: MLXArray?

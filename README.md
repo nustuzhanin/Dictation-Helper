@@ -7,11 +7,12 @@
 <p align="center"><a href="README.ru.md">Русский</a> · <strong>English</strong></p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v1.0.1-ec7831?style=flat-square" alt="Download release v1.0.1"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-latest-ec7831?style=flat-square" alt="Download latest release"></a>
+  <a href="CHANGELOG.md#english">What’s new</a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-70a70b?style=flat-square" alt="MIT License"></a>
 </p>
 
-![Hold right Option and / to dictate into a note. Recognized phrases appear at the cursor.](docs/dictation-demo-en.gif)
+![The widget displays speech as it is recognized. The finished sentence appears at the cursor in Notes.](docs/dictation-demo-en.gif)
 
 ## Get started
 
@@ -51,12 +52,16 @@ Click in a text field, such as the message box in a chat. Hold the right `Option
 
 ## How it works
 
-Dictation Helper recognizes speech on your Mac and pastes the text at your cursor. You can choose between two engines in settings.
+Dictation Helper recognizes speech on your Mac and pastes the text at your cursor. Choose an engine or open the model library in Settings.
 
 - **Apple Speech** is built into macOS. It uses the language resources installed on your Mac. As you speak, the app pastes each completed segment into the text field.
-- **GigaAM v4** is a model you can download from the app’s settings. It recognizes Russian and English in the same recording. In my own dictation, GigaAM makes fewer mistakes. Once downloaded, it works offline.
+- **GigaAM v4** is a model you can download from the app’s settings. It recognizes Russian and English in the same recording. Once downloaded, it works offline.
 
-To find something you dictated earlier, click the microphone in the menu bar. From there, you can search your history and copy the text.
+Add compatible recognition models using a Hugging Face link in the model library. Click the menu bar microphone to copy one of your ten most recent dictations.
+
+### Filler words
+
+In **Settings → Speech**, enable **Highlight and count filler words**. The built-in dictionary highlights matches in the widget. For example, “you know” counts as one phrase. Your pasted text stays unchanged. After the first tracked dictation, a chart icon appears next to Settings in the microphone menu. Click it to open statistics.
 
 [User guide](docs/en.md) · [Third-party notices](Packages/GigaAMNative/THIRD_PARTY_NOTICES.md)
 

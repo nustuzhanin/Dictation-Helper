@@ -27,7 +27,8 @@ enum AudioInputDeviceError: LocalizedError {
     }
 }
 
-final class AudioInputDeviceManager {
+@MainActor
+final class AudioInputDeviceManager: AudioInputDeviceProviding {
     func inputDevices() -> [AudioInputDevice] {
         allAudioDeviceIDs().compactMap { deviceID in
             guard hasInputStreams(deviceID), let uid = stringProperty(kAudioDevicePropertyDeviceUID, for: deviceID) else {

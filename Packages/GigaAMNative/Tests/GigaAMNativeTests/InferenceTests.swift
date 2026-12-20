@@ -30,6 +30,51 @@ final class InferenceTests: XCTestCase {
         }
     }
 
+    /// Regression for MEDIUM-7: a long feature buffer must be processed as
+    /// 32-frame chunks, not one oversized batch. Feeding the same features in
+    /// explicit 32-frame slices must match the single-call output, including the
+    /// final padded tail.
+    func testLongEncodeMatchesExplicitChunks() throws {
+        guard let modelPath = ProcessInfo.processInfo.environment["GIGAAM_TEST_MODEL"] else {
+            throw XCTSkip("Set GIGAAM_TEST_MODEL to run the long-buffer chunking check")
+        }
+        let fixtures = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
+        let model = try GigaAMModel(directory: URL(fileURLWithPath: modelPath))
+        let samples = try readAudio(fixtures.appendingPathComponent("en_test.wav"))
+        let features = model.features(samples)
+        var total = features.dim(2)
+        // Guarantee a non-empty <32-frame tail so the final padded path is tested.
+        if total % 32 == 0 { total -= 1 }
+        XCTAssertGreaterThan(total, 64, "Fixture must span multiple 32-frame chunks")
+        let longFeatures = features[0..., 0..., ..<total]
+
+        let state = EncoderState()
+        let all = try XCTUnwrap(model.encode(longFeatures, state: state, final: false))
+        let tail = try XCTUnwrap(model.encode(nil, state: state, final: true))
+
+        let manualState = EncoderState()
+        var pieces: [MLXArray] = []
+        var offset = 0
+        while offset + 32 <= total {
+            let slice = longFeatures[0..., 0..., offset..<(offset + 32)]
+            pieces.append(try XCTUnwrap(model.encode(slice, state: manualState, final: false)))
+            offset += 32
+        }
+        let manual = concatenated(pieces, axis: 1)
+        let tailSlice = longFeatures[0..., 0..., offset..<total]
+        let manualTail = try XCTUnwrap(model.encode(tailSlice, state: manualState, final: true))
+
+        XCTAssertEqual(all.shape, manual.shape)
+        XCTAssertEqual(tail.shape, manualTail.shape)
+        let difference = max(abs(all.asType(.float32) - manual.asType(.float32))).item(Float.self)
+        let tailDifference = max(abs(tail.asType(.float32) - manualTail.asType(.float32))).item(Float.self)
+        print("GigaAM long-buffer chunk difference: \(difference), tail: \(tailDifference)")
+        // The fixed path is exactly 0.0; the old single-batch implementation
+        // differs by ~0.0146 on this fixture.
+        XCTAssertLessThan(difference, 1e-3)
+        XCTAssertLessThan(tailDifference, 1e-3)
+    }
+
     func testPreparationReusesPinnedHuggingFaceSnapshot() async throws {
         guard let modelPath = ProcessInfo.processInfo.environment["GIGAAM_TEST_MODEL"],
               modelPath.contains("models--vanch007--GigaAM-v4-MLX/snapshots/\(GigaAMModelStore.revision)") else {
